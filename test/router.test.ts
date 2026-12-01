@@ -2288,6 +2288,19 @@ describe('Router#url()', () => {
     assert.strictEqual(url, '/books/programming/4?page=3&limit=10');
   });
 
+  it('keeps a path parameter named query separate from explicit URL options', () => {
+    const router = new Router();
+    router.get('search', '/search/:query', () => {});
+    assert.strictEqual(
+      router.url('search', { query: 'red fox' }, { query: { page: 2 } }),
+      '/search/red%20fox?page=2'
+    );
+    assert.strictEqual(
+      Router.url('/search/:query', { query: 'koa' }, {}),
+      '/search/koa'
+    );
+  });
+
   it('generates URL for given route name without params and query params', () => {
     let url;
     const router = new Router();

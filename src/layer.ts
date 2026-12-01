@@ -340,11 +340,7 @@ export default class Layer<
           );
         }
       }
-    } else if (
-      hasNamedParameters &&
-      typeof parameters === 'object' &&
-      !('query' in parameters)
-    ) {
+    } else if (hasNamedParameters && typeof parameters === 'object') {
       for (const [parameterName, parameterValue] of Object.entries(
         parameters
       )) {

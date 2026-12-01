@@ -665,6 +665,15 @@ router.url('user', { id: 3 }, { query: 'limit=1' });
 // => "/users/3?limit=1"
 ```
 
+For a path parameter named `query`, pass the URL options separately. Use
+`{}` for the options when you only need the path.
+
+```javascript
+router.get('search', '/search/:query', handler);
+router.url('search', { query: 'red fox' }, { query: { page: 2 } });
+// => "/search/red%20fox?page=2"
+```
+
 **In middleware:**
 
 ```javascript
