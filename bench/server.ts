@@ -64,4 +64,4 @@ app.use(router.routes());
 process.stdout.write(`mw: ${useMiddleware} factor: ${n} requests/sec`);
 
 const port = Number.parseInt(process.env.PORT || '3000', 10);
-app.listen(port);
+app.listen(port, () => process.send?.('listening'));

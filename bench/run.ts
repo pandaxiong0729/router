@@ -33,31 +33,33 @@ const serverProcess = spawn(
       USE_MIDDLEWARE: String(useMiddleware),
       PORT: port
     },
-    stdio: 'pipe',
+    stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
     cwd: projectRoot
   }
 );
 
-let serverOutput = '';
-serverProcess.stdout?.on('data', (data) => {
-  serverOutput += data.toString();
-});
-
-serverProcess.stderr?.on('data', (data) => {
-  console.error(data.toString());
-});
-
-async function waitForServer(maxRetries = 30, delay = 200): Promise<void> {
-  for (let i = 0; i < maxRetries; i++) {
-    try {
-      const response = await fetch(`${host}/_health`);
-      if (response.ok) {
-        return;
-      }
-    } catch {}
-    await new Promise((resolve) => setTimeout(resolve, delay));
-  }
-  throw new Error('Server failed to start');
+function waitForServer(): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error('Server failed to start')),
+      6_000
+    );
+    serverProcess.once('message', (message) => {
+      clearTimeout(timer);
+      if (message === 'listening') resolve();
+      else reject(new Error('Unexpected benchmark server message'));
+    });
+    serverProcess.once('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    serverProcess.once('exit', (code, signal) => {
+      clearTimeout(timer);
+      reject(
+        new Error(`Benchmark server exited with ${signal || 'code ' + code}`)
+      );
+    });
+  });
 }
 
 async function runBenchmark(): Promise<void> {
