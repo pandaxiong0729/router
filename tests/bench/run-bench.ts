@@ -5,11 +5,13 @@
  * Results are printed to console and saved to bench-result.txt
  */
 
+import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import Router from '../../src';
 import { now, print, title, warmup, operations } from '../utils/benchmark';
 
 const router = new Router();
+const wildcardPath = '/static/index.html';
 
 type Route = {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -30,7 +32,7 @@ const routes: Route[] = [
   { method: 'GET', url: '/map/:location/events' },
   { method: 'GET', url: '/status' },
   { method: 'GET', url: '/very/deeply/nested/route/hello/there' },
-  { method: 'GET', url: '/static/{/*path}' }
+  { method: 'GET', url: '/static/{*path}' }
 ];
 
 function noop(): void {}
@@ -43,6 +45,11 @@ for (const route of routes) {
   );
 }
 
+assert(
+  router.match(wildcardPath, 'GET').route,
+  `Wildcard fixture must match ${wildcardPath}`
+);
+
 title('Router Match Benchmarks');
 console.log(`Running ${operations.toLocaleString()} iterations per test\n`);
 
@@ -53,7 +60,7 @@ warmup(() => {
   router.match('/user/lookup/username/john', 'GET');
   router.match('/event/abcd1234/comments', 'GET');
   router.match('/very/deeply/nested/route/hello/there', 'GET');
-  router.match('/static/index.html', 'GET');
+  router.match(wildcardPath, 'GET');
 });
 
 const results: Record<string, number> = {};
@@ -97,7 +104,7 @@ results['long static'] = print('long static', time);
 // Wildcard route
 time = now();
 for (let i = 0; i < operations; i++) {
-  router.match('/static/index.html', 'GET');
+  router.match(wildcardPath, 'GET');
 }
 results['wildcard'] = print('wildcard', time);
 
@@ -116,7 +123,7 @@ for (let i = 0; i < operations; i++) {
   router.match('/user/lookup/username/john', 'GET');
   router.match('/event/abcd1234/comments', 'GET');
   router.match('/very/deeply/nested/route/hello/there', 'GET');
-  router.match('/static/index.html', 'GET');
+  router.match(wildcardPath, 'GET');
 }
 results['all together (6 matches)'] = print('all together (6 matches)', time);
 
