@@ -7,6 +7,11 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false
   },
-  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "include": [
+    "src/**/*.ts",
+    "tests/unit/**/*.ts",
+    "tests/utils/**/*.ts",
+    "tests/bench/*.test.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

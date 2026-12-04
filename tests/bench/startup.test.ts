@@ -17,11 +17,11 @@ it('stops before measuring when the benchmark port is already in use', async () 
     await once(otherServer, 'listening');
     const address = otherServer.address();
     assert(address && typeof address === 'object');
-    const root = join(__dirname, '..');
+    const root = join(__dirname, '../..');
     await assert.rejects(
       promisify(execFile)(
         process.execPath,
-        ['--require', 'ts-node/register', 'bench/run.ts'],
+        ['--require', 'ts-node/register', 'tests/bench/run.ts'],
         {
           cwd: root,
           env: {
