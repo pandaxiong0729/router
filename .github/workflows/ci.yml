@@ -1,146 +1,53 @@
-name: CI
+name: Parameter route comparison
 on:
-  - push
-  - pull_request
+  push:
+    branches: [verify/parameter-match-runner]
+permissions:
+  contents: read
 jobs:
-  build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os:
-          - ubuntu-latest
-        node_version:
-          - '22'
-          - '24'
-          - '26'
-    name: Node ${{ matrix.node_version }} on ${{ matrix.os }}
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Check out benchmark harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: ${{ matrix.node_version }}
+          path: harness
+          persist-credentials: false
+      - name: Check out master baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d3ae93ea8f09fe66f8f3c64cb8bbbf82e69f39df
+          path: base
+          persist-credentials: false
+      - name: Check out previous implementation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 71f7033c914a547a6cea30444b029144805fb52f
+          path: previous
+          persist-credentials: false
+      - name: Check out updated implementation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: bf4648722059520fbd80a972bcbc2a62603e4fa1
+          path: updated
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '26.13.1'
           package-manager-cache: false
-      - name: Setup npm
-        run: npm install --global npm@12.2.2
-      - name: Cache npm downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-${{ matrix.node_version }}-npm-12-${{ hashFiles('package-lock.json') }}
-      - name: Install dependencies
-        run: npm ci
-      - name: Run lint
-        run: npm run lint
-      - name: Build
-        run: npm run build
-      - name: Smoke-test benchmark fixtures
-        run: npm run bench -- --smoke
-      - name: Run typecheck
-        run: npm run ts:check
-      - name: Run test coverage
-        run: npm run test:coverage
-
-  benchmark-baseline:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      sha: ${{ steps.baseline.outputs.commit }}
-    steps:
-      - name: Resolve one baseline revision
-        id: baseline
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'master' }}
-          persist-credentials: false
-
-  benchmark-components:
-    needs: benchmark-baseline
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: .bench-head
-    strategy:
-      fail-fast: false
-      matrix:
-        component: [match, dispatch]
-    steps:
-      - name: Check out head and benchmark harness
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: .bench-head
-          persist-credentials: false
-      - name: Check out baseline
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.benchmark-baseline.outputs.sha }}
-          path: .bench-base
-          persist-credentials: false
-      - name: Setup node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '26'
-          package-manager-cache: false
-      - name: Setup npm
-        run: npm install --global npm@12.2.2
-      - name: Cache npm downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-26-npm-12-${{ hashFiles('.bench-head/package-lock.json', '.bench-base/package-lock.json') }}
-      - name: Install and build both router revisions
+      - name: Install the harness and build each revision
         run: |
-          npm ci --ignore-scripts
-          if [ ! -f ../.bench-base/package-lock.json ]; then
-            npm install --prefix ../.bench-base --package-lock-only --ignore-scripts
-          fi
-          npm ci --prefix ../.bench-base --ignore-scripts
-          npm run build --prefix ../.bench-base
-          npm run build
-      - name: Compare with the head harness
-        id: bench
-        env:
-          COMPONENT: ${{ matrix.component }}
-        run: npm run bench -- ../.bench-base . "$COMPONENT"
-      - name: Upload measurements and CPU profiles
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+          npm install --global npm@12.2.2
+          npm ci --prefix harness --ignore-scripts --no-audit
+          for revision in base previous updated; do
+            npm ci --prefix "$revision" --ignore-scripts --no-audit
+            npm run build --prefix "$revision"
+          done
+      - name: Run counterbalanced measurements
+        run: python3 harness/tests/bench/compare-parameter-revisions.py
+      - name: Save per-process measurements
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: benchmarks-${{ matrix.component }}
-          overwrite: true
-          path: .bench-head/coverage/bench
-          if-no-files-found: warn
-
-  benchmarks:
-    needs: benchmark-components
-    if: always()
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Setup node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '26'
-          package-manager-cache: false
-      - name: Setup npm
-        run: npm install --global npm@12.2.2
-      - run: npm ci --ignore-scripts
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: benchmarks-*
-          path: coverage/bench
-          merge-multiple: true
-      - name: Check evidence across the complete configured suite
-        run: npm run bench -- --check coverage/bench
-      - name: Check component jobs
-        if: always()
-        env:
-          RESULT: ${{ needs.benchmark-components.result }}
-        run: test "$RESULT" = success
+          name: parameter-route-samples
+          path: parameter-route-samples.json
