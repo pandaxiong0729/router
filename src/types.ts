@@ -76,11 +76,13 @@ export type RouterOptions = {
   [key: string]: unknown;
 };
 
+export type RouteName = string | symbol;
+
 export type LayerOptions = {
   /**
    * Route name for URL generation
    */
-  name?: string | null;
+  name?: RouteName | null;
 
   /**
    * Case sensitive routing
@@ -161,7 +163,7 @@ export type RouterParameterContext<
   /**
    * Matched route name (internal)
    */
-  _matchedRouteName?: string;
+  _matchedRouteName?: RouteName;
 };
 
 export type RouterParameterMiddleware<
@@ -240,7 +242,7 @@ export type RouterContext<
   /**
    * Name of matched route
    */
-  routerName?: string;
+  routerName?: RouteName;
 
   /**
    * Array of matched layers
@@ -326,7 +328,7 @@ export type RouterMethodFunction<
   ContextT = DefaultContext
 > = {
   <T = {}, U = {}, B = unknown>(
-    name: string,
+    name: RouteName,
     path: string | RegExp,
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;

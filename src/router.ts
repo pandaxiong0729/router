@@ -28,6 +28,7 @@ import type {
   MatchResult,
   AllowedMethodsOptions,
   LayerOptions,
+  RouteName,
   RouterWithMethods
 } from './types';
 
@@ -1002,7 +1003,7 @@ class RouterImplementation<
    * @returns This router instance
    */
   all<T = {}, U = {}, B = unknown>(
-    name: string,
+    name: RouteName,
     path: string | RegExp,
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;
@@ -1011,7 +1012,7 @@ class RouterImplementation<
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;
   all(...arguments_: unknown[]): Router<StateT, ContextT> {
-    let name: string | undefined;
+    let name: RouteName | undefined;
     let path: string | RegExp | string[];
     let middleware: RouterMiddleware<StateT, ContextT>[];
 
@@ -1019,7 +1020,7 @@ class RouterImplementation<
       arguments_.length >= 2 &&
       (typeof arguments_[1] === 'string' || arguments_[1] instanceof RegExp)
     ) {
-      name = arguments_[0] as string;
+      name = arguments_[0] as RouteName;
       path = arguments_[1] as string | RegExp;
       middleware = arguments_.slice(2) as RouterMiddleware<StateT, ContextT>[];
     } else {
@@ -1083,7 +1084,7 @@ class RouterImplementation<
       typeof source === 'symbol' ||
       (typeof source === 'string' && source[0] !== '/')
     ) {
-      const sourceUrl = this.url(source as string);
+      const sourceUrl = this.url(source);
       if (sourceUrl instanceof Error) throw sourceUrl;
       resolvedSource = sourceUrl;
     }
@@ -1094,7 +1095,7 @@ class RouterImplementation<
         destination[0] !== '/' &&
         !destination.includes('://'))
     ) {
-      const destinationUrl = this.url(destination as string);
+      const destinationUrl = this.url(destination);
       if (destinationUrl instanceof Error) throw destinationUrl;
       resolvedDestination = destinationUrl;
     }
@@ -1212,7 +1213,7 @@ class RouterImplementation<
    * @param name - Route name
    * @returns Matched layer or false
    */
-  route(name: string): Layer<StateT, ContextT> | false {
+  route(name: RouteName): Layer<StateT, ContextT> | false {
     const matchingRoute = this.stack.find((route) => route.name === name);
     return matchingRoute || false;
   }
@@ -1249,7 +1250,7 @@ class RouterImplementation<
    * @param args - URL parameters
    * @returns Generated URL or Error
    */
-  url(name: string, ...arguments_: unknown[]): string | Error {
+  url(name: RouteName, ...arguments_: unknown[]): string | Error {
     const route = this.route(name);
     if (route) return route.url(...arguments_);
 
@@ -1391,7 +1392,7 @@ class RouterImplementation<
     method: string,
     ...arguments_: unknown[]
   ): Router<StateT, ContextT> {
-    let name: string | undefined;
+    let name: RouteName | undefined;
     let path: string | RegExp | string[];
     let middleware: RouterMiddleware<StateT, ContextT>[];
 
@@ -1399,7 +1400,7 @@ class RouterImplementation<
       arguments_.length >= 2 &&
       (typeof arguments_[1] === 'string' || arguments_[1] instanceof RegExp)
     ) {
-      name = arguments_[0] as string;
+      name = arguments_[0] as RouteName;
       path = arguments_[1] as string | RegExp;
       middleware = arguments_.slice(2) as RouterMiddleware<StateT, ContextT>[];
     } else {
@@ -1433,7 +1434,7 @@ class RouterImplementation<
    * HTTP GET method
    */
   get<T = {}, U = {}, B = unknown>(
-    name: string,
+    name: RouteName,
     path: string | RegExp,
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;
@@ -1449,7 +1450,7 @@ class RouterImplementation<
    * HTTP POST method
    */
   post<T = {}, U = {}, B = unknown>(
-    name: string,
+    name: RouteName,
     path: string | RegExp,
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;
@@ -1465,7 +1466,7 @@ class RouterImplementation<
    * HTTP PUT method
    */
   put<T = {}, U = {}, B = unknown>(
-    name: string,
+    name: RouteName,
     path: string | RegExp,
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;
@@ -1481,7 +1482,7 @@ class RouterImplementation<
    * HTTP PATCH method
    */
   patch<T = {}, U = {}, B = unknown>(
-    name: string,
+    name: RouteName,
     path: string | RegExp,
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;
@@ -1497,7 +1498,7 @@ class RouterImplementation<
    * HTTP DELETE method
    */
   delete<T = {}, U = {}, B = unknown>(
-    name: string,
+    name: RouteName,
     path: string | RegExp,
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;
@@ -1513,7 +1514,7 @@ class RouterImplementation<
    * HTTP DELETE method alias (del)
    */
   del<T = {}, U = {}, B = unknown>(
-    name: string,
+    name: RouteName,
     path: string | RegExp,
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;
@@ -1532,7 +1533,7 @@ class RouterImplementation<
    * HTTP HEAD method
    */
   head<T = {}, U = {}, B = unknown>(
-    name: string,
+    name: RouteName,
     path: string | RegExp,
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;
@@ -1548,7 +1549,7 @@ class RouterImplementation<
    * HTTP OPTIONS method
    */
   options<T = {}, U = {}, B = unknown>(
-    name: string,
+    name: RouteName,
     path: string | RegExp,
     ...middleware: Array<RouterMiddleware<StateT & T, ContextT & U, B>>
   ): Router<StateT, ContextT>;

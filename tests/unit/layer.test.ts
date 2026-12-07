@@ -176,6 +176,14 @@ describe('Layer', () => {
 
       assert.throws(
         // @ts-expect-error - testing invalid input
+        () => router.get(Symbol('foo'), '/foo', notexistHandle),
+        new Error(
+          'get `Symbol(foo)`: `middleware` must be a function, not `undefined`'
+        )
+      );
+
+      assert.throws(
+        // @ts-expect-error - testing invalid input
         () => router.post('/foo', () => {}, notexistHandle),
         new Error(
           'post `/foo`: `middleware` must be a function, not `undefined`'

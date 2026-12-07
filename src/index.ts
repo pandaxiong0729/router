@@ -8,6 +8,7 @@ export type {
   RouterOptions,
   RouterOptionsWithMethods,
   LayerOptions,
+  RouteName,
   UrlOptions,
   RouterParameterMiddleware,
   RouterMiddleware,

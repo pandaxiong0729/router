@@ -2116,9 +2116,7 @@ it('redirects using symbols as route names', async () => {
   app.use(router.routes());
   const homeSymbol = Symbol('home');
   const signUpFormSymbol = Symbol('sign-up-form');
-  // @ts-expect-error - testing symbol as route name
   router.get(homeSymbol, '/', () => {});
-  // @ts-expect-error - testing symbol as route name
   router.get(signUpFormSymbol, '/sign-up-form', () => {});
   router.redirect(homeSymbol, signUpFormSymbol);
   const res = await request(http.createServer(app.callback()))
@@ -2171,16 +2169,23 @@ describe('Router#route()', () => {
     assert.strictEqual(route && route.name, 'child');
   });
 
-  it('supports symbols as names', () => {
+  it('preserves symbol route names through lookup and dispatch', async () => {
     const childSymbol = Symbol('child');
-    // @ts-expect-error - testing symbol as route name
+    const otherSymbol = Symbol('child');
     const subrouter = new Router().get(childSymbol, '/hello', (ctx) => {
-      ctx.body = { hello: 'world' };
+      assert.strictEqual(ctx.routerName, childSymbol);
+      assert.strictEqual(ctx._matchedRouteName, childSymbol);
+      ctx.status = 204;
     });
     const router = new Router().use(subrouter.routes());
-    // @ts-expect-error - testing symbol as route name
+    router.all(otherSymbol, '/other', () => {});
     const route = router.route(childSymbol);
     assert.strictEqual(route && route.name, childSymbol);
+    assert.strictEqual(router.url(childSymbol), '/hello');
+    assert.strictEqual(router.url(otherSymbol), '/other');
+    await request(new Koa().use(router.routes()).callback())
+      .get('/hello')
+      .expect(204);
   });
 
   it('returns false if no name matches', () => {
@@ -2188,12 +2193,10 @@ describe('Router#route()', () => {
     router.get('books', '/books', (ctx) => {
       ctx.status = 204;
     });
-    // @ts-expect-error - testing symbol as route name
     router.get(Symbol('Picard'), '/enterprise', (ctx) => {
       ctx.status = 204;
     });
     assert.strictEqual(Boolean(router.route('Picard')), false);
-    // @ts-expect-error - testing symbol as route name
     assert.strictEqual(Boolean(router.route(Symbol('books'))), false);
   });
 });
@@ -2324,13 +2327,11 @@ describe('Router#url()', () => {
     router.get('books', '/books', (ctx) => {
       ctx.status = 204;
     });
-    // @ts-expect-error - testing symbol as route name
     router.get(Symbol('Picard'), '/enterprise', (ctx) => {
       ctx.status = 204;
     });
 
     assert.strictEqual(router.url('Picard') instanceof Error, true);
-    // @ts-expect-error - testing symbol as route name
     assert.strictEqual(router.url(Symbol('books')) instanceof Error, true);
   });
 

@@ -4,6 +4,7 @@ import type {
   DefaultState,
   DefaultContext,
   LayerOptions,
+  RouteName,
   RouterMiddleware,
   RouterParameterMiddleware,
   UrlOptions
@@ -44,7 +45,7 @@ export default class Layer<
   BodyT = unknown
 > {
   opts: LayerOptions;
-  name: string | undefined;
+  name: RouteName | undefined;
   methods: string[];
   paramNames: Key[];
   stack: Array<
@@ -125,7 +126,7 @@ export default class Layer<
       const middlewareType = typeof middlewareFunction;
 
       if (middlewareType !== 'function') {
-        const routeIdentifier = this.opts.name || path;
+        const routeIdentifier = String(this.opts.name || path);
         throw new Error(
           `${methods.toString()} \`${routeIdentifier}\`: \`middleware\` must be a function, not \`${middlewareType}\``
         );
