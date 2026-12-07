@@ -2072,6 +2072,36 @@ describe('Router#redirect()', () => {
     assert.strictEqual(res.header.location, '/sign-up-form');
   });
 
+  it('registers named redirect sources under the router prefix once', async () => {
+    const app = new Koa();
+    const router = new Router({ prefix: '/api' });
+    router.get('home', '/', () => {});
+    router.get('legacy', '/api/legacy', () => {});
+    router.get('current', '/current', () => {});
+    router.redirect('home', 'current');
+    router.redirect('legacy', 'current');
+    app.use(router.routes());
+
+    const client = request(app.callback());
+    await client.post('/api').expect(301).expect('Location', '/api/current');
+    await client
+      .post('/api/api/legacy')
+      .expect(301)
+      .expect('Location', '/api/current');
+    await client.post('/api/api/api/legacy').expect(404);
+  });
+
+  it('preserves optional parameters in a named redirect source prefix', async () => {
+    const router = new Router({ prefix: '/api{/:locale}' });
+    router.get('legacy', '/old', () => {});
+    router.redirect('legacy', '/current');
+    const app = new Koa().use(router.routes());
+
+    const client = request(app.callback());
+    await client.post('/api/old').expect(301).expect('Location', '/current');
+    await client.post('/api/en/old').expect(301).expect('Location', '/current');
+  });
+
   it('should redirect correctly when source path starts with /', async () => {
     const app = new Koa();
     const router = new Router();

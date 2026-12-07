@@ -1085,7 +1085,9 @@ class RouterImplementation<
     ) {
       const sourceUrl = this.url(source as string);
       if (sourceUrl instanceof Error) throw sourceUrl;
-      resolvedSource = sourceUrl;
+      // all() applies the router prefix when it registers the redirect.
+      const prefix = this.opts.prefix ? Router.url(this.opts.prefix) : '';
+      resolvedSource = sourceUrl.slice(prefix.length);
     }
 
     if (
