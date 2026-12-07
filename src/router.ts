@@ -983,16 +983,18 @@ class RouterImplementation<
     allowedMethodsList: string[],
     options: AllowedMethodsOptions
   ): void {
+    const allow = allowedMethodsList.join(', ');
     if (options.throw) {
-      const error =
-        typeof options.methodNotAllowed === 'function'
-          ? options.methodNotAllowed()
-          : new HttpError.MethodNotAllowed();
+      if (typeof options.methodNotAllowed === 'function') {
+        throw options.methodNotAllowed();
+      }
+      const error = new HttpError.MethodNotAllowed();
+      error.headers = { allow };
       throw error;
     }
 
     context.status = 405;
-    context.set('Allow', allowedMethodsList.join(', '));
+    context.set('Allow', allow);
   }
 
   /**

@@ -860,6 +860,20 @@ it('responds with 405 Method Not Allowed using the "throw" option', async () => 
   assert.strictEqual('allow' in res.header, false);
 });
 
+it('sends Allow when Koa handles a thrown 405', async () => {
+  const app = new Koa();
+  const router = new Router();
+  router.get('/users', () => {});
+  router.put('/users', () => {});
+  router.post('/events', () => {});
+  app.use(router.routes()).use(router.allowedMethods({ throw: true }));
+
+  await request(app.callback())
+    .post('/users')
+    .expect(405)
+    .expect('Allow', 'HEAD, GET, PUT');
+});
+
 it('responds with user-provided throwable using the "throw" and "methodNotAllowed" options', async () => {
   const app = new Koa();
   const router = new Router();
