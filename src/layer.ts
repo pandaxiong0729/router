@@ -296,11 +296,16 @@ export default class Layer<
       const argumentsList = [...allArguments];
       const lastArgument = argumentsList.at(-1);
 
-      if (typeof lastArgument === 'object' && lastArgument !== null) {
+      if (
+        typeof lastArgument === 'object' &&
+        lastArgument !== null &&
+        !Array.isArray(lastArgument)
+      ) {
         options = lastArgument as UrlOptions;
         parameters = argumentsList.slice(0, -1);
       } else {
         parameters = argumentsList;
+        options = undefined;
       }
     } else if (parameters && !options) {
       const parameterKeys = Object.keys(parameters);

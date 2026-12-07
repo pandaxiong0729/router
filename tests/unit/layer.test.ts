@@ -378,6 +378,20 @@ describe('Layer', () => {
       );
     });
 
+    it('uses a trailing positional array as wildcard segments', () => {
+      const route = new Layer('/users/:id/files/*path', ['GET'], [() => {}]);
+      const segments = ['a/b', 'two words'];
+
+      assert.strictEqual(
+        route.url(123, segments),
+        '/users/123/files/a%2Fb/two%20words'
+      );
+      assert.strictEqual(
+        route.url(123, segments, { query: { download: 1 } }),
+        '/users/123/files/a%2Fb/two%20words?download=1'
+      );
+    });
+
     it('preserves wildcard string coercion when encoding is disabled', () => {
       const route = new Layer('/files/*path', ['GET'], [() => {}]);
 
