@@ -31,6 +31,27 @@ type ParameterMiddleware<
 };
 
 /**
+ * Collect named parameter tokens in path order, including optional groups.
+ * @internal
+ */
+function collectNamedTokens(
+  tokens: Token[],
+  isOptional = false
+): Array<{ name: string; isOptional: boolean }> {
+  const namedTokens: Array<{ name: string; isOptional: boolean }> = [];
+
+  for (const token of tokens) {
+    if (token.type === 'group') {
+      namedTokens.push(...collectNamedTokens(token.tokens, true));
+    } else if ('name' in token && token.name) {
+      namedTokens.push({ name: token.name, isOptional });
+    }
+  }
+
+  return namedTokens;
+}
+
+/**
  * Layer class represents a single route or middleware layer.
  * It handles path matching, parameter extraction, and middleware execution.
  *
@@ -328,12 +349,13 @@ export default class Layer<
     parameters: Record<string, unknown> | unknown[],
     tokens: Token[]
   ): Array<[string, unknown]> {
-    const namedTokens = tokens.filter(
-      (token): token is Key => 'name' in token && Boolean(token.name)
-    );
+    const namedTokens = collectNamedTokens(tokens);
 
     if (Array.isArray(parameters)) {
-      return namedTokens.map((token, index) => [token.name, parameters[index]]);
+      return namedTokens.flatMap(({ name, isOptional }, index) => {
+        const value = parameters[index];
+        return isOptional && value === undefined ? [] : [[name, value]];
+      });
     }
 
     if (
@@ -341,7 +363,12 @@ export default class Layer<
       typeof parameters === 'object' &&
       !('query' in parameters)
     ) {
-      return Object.entries(parameters);
+      return Object.entries(parameters).filter(([name, value]) => {
+        const isOptional = namedTokens.some(
+          (token) => token.name === name && token.isOptional
+        );
+        return !(isOptional && value === undefined);
+      });
     }
 
     return [];
@@ -375,7 +402,8 @@ export default class Layer<
     parameterEntries: Array<[string, unknown]>,
     { encode, wildcardNames }: { encode: boolean; wildcardNames: Set<string> }
   ): Record<string, string | string[]> {
-    const parameterReplacements: Record<string, string | string[]> = {};
+    const parameterReplacements: Record<string, string | string[]> =
+      Object.create(null);
 
     for (const [name, value] of parameterEntries) {
       parameterReplacements[name] =
