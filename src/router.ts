@@ -7,7 +7,10 @@ import {
   applyAllParameterMiddleware,
   applyParameterMiddlewareToRoute
 } from './utils/parameter-helpers';
-import { compilePathToRegexp } from './utils/path-to-regexp-wrapper';
+import {
+  compilePathToRegexp,
+  literalPathPattern
+} from './utils/path-to-regexp-wrapper';
 import { debug } from './utils/debug';
 import {
   RouterEvents,
@@ -1087,7 +1090,7 @@ class RouterImplementation<
       if (sourceUrl instanceof Error) throw sourceUrl;
       // all() applies the router prefix when it registers the redirect.
       const prefix = this.opts.prefix ? Router.url(this.opts.prefix) : '';
-      resolvedSource = sourceUrl.slice(prefix.length);
+      resolvedSource = literalPathPattern(sourceUrl.slice(prefix.length));
     }
 
     if (

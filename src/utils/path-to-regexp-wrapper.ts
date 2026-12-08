@@ -5,7 +5,7 @@
  * This abstraction allows easier maintenance and potential future changes.
  */
 
-import { pathToRegexp, compile, parse } from 'path-to-regexp';
+import { pathToRegexp, compile, parse, stringify } from 'path-to-regexp';
 import type { Key } from 'path-to-regexp';
 import type { LayerOptions } from '../types';
 
@@ -100,6 +100,10 @@ export function compilePath(
   options: Record<string, unknown> = {}
 ): (parameters?: Record<string, string>) => string {
   return compile(path, options);
+}
+
+export function literalPathPattern(path: string): string {
+  return stringify({ tokens: [{ type: 'text', value: path }] });
 }
 
 /**

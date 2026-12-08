@@ -2102,6 +2102,20 @@ describe('Router#redirect()', () => {
     await client.post('/api/en/old').expect(301).expect('Location', '/current');
   });
 
+  it('redirects named sources containing literal parentheses and plus signs', async () => {
+    const router = new Router({ prefix: '/docs' });
+    router.get('manual', String.raw`/manual\(v2\)`, () => {});
+    router.get('cpp', String.raw`/C\+\+`, () => {});
+    router.redirect('manual', '/manual', 308);
+    router.redirect('cpp', '/cpp', 308);
+    const client = request(new Koa().use(router.routes()).callback());
+    await client
+      .post('/docs/manual(v2)')
+      .expect(308)
+      .expect('Location', '/manual');
+    await client.post('/docs/C++').expect(308).expect('Location', '/cpp');
+  });
+
   it('should redirect correctly when source path starts with /', async () => {
     const app = new Koa();
     const router = new Router();
