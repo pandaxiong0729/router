@@ -42,14 +42,20 @@ it('rejects sample settings that differ from the validated harness profile', () 
   assert.match(result.stderr, /HTTP profile/);
 });
 
-it('accepts configured sample workloads regardless of JSON property order', () => {
-  const [{ kind, routeCount }] = configuration().match;
-  const parameters = { kind, routeCount };
+it('runs the requested match workload regardless of JSON property order', (context) => {
+  const directory = benchmarkDirectory(context, 'bench-sample-');
+  const fixture = routerFixture(directory, 'sample');
+  const parameters = { kind: 'wrong-method', routeCount: 10 };
   const input = JSON.stringify({ parameters, name: 'match' });
-  const result = cli(['--sample', root, input]);
+  const result = cli(['--sample', fixture, input]);
   assert.equal(result.status, 0, result.stderr);
   const measurement = JSON.parse(result.stdout);
   assert.ok(measurement.metrics.matchUs > 0);
+  const observed = fs.readFileSync(
+    path.join(fixture, 'first-match.json'),
+    'utf8'
+  );
+  assert.deepEqual(JSON.parse(observed), ['/route-9', 'POST']);
 });
 
 it('budgets child execution for all four HTTP phases', () => {
@@ -484,6 +490,7 @@ function routerFixture(directory: string, side: string) {
   fs.mkdirSync(build, { recursive: true });
   const original = JSON.stringify(path.join(root, 'dist/index.js'));
   const marker = JSON.stringify(path.join(fixture, 'loaded.txt'));
+  const firstMatch = JSON.stringify(path.join(fixture, 'first-match.json'));
   const name = JSON.stringify(side);
   const source = `
 const Router = require(${original});
@@ -491,6 +498,11 @@ module.exports = class FixtureRouter extends Router {
   constructor() {
     super();
     require('node:fs').appendFileSync(${marker}, ${name});
+  }
+  match(route, method) {
+    require('node:fs').writeFileSync(${firstMatch}, JSON.stringify([route, method]));
+    this.match = super.match;
+    return this.match(route, method);
   }
 };
 `;
